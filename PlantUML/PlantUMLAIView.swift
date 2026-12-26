@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct OpenAIView<DrawingView :View> : View {
+struct AIView<DrawingView :View> : View {
     
     enum Tab {
         case Prompt
@@ -17,11 +17,7 @@ struct OpenAIView<DrawingView :View> : View {
     }
     
     @ObservedObject var service:  AIObservableService
-    #if USE_OBSERVABLE
     var document: PlantUMLObservableDocument
-    #else
-    @ObservedObject var document: PlantUMLObservableDocument
-    #endif
     @EnvironmentObject var networkService: NetworkObservableService
 
     @State var instruction:String = ""
@@ -115,8 +111,10 @@ struct OpenAIView<DrawingView :View> : View {
         .fullScreenCover(isPresented: $isDrawingPresented ) {
             drawingView()
         }
-        .fullScreenCover(isPresented: $isSettingsPresented ) {
-            SettingsView( serviceAI: service )
+        //.fullScreenCover(isPresented: $isSettingsPresented )
+        .sheet(isPresented: $isSettingsPresented )
+        {
+            AISettingsView(settings: service.settings, save: service.save)
         }
 
     }
@@ -124,7 +122,7 @@ struct OpenAIView<DrawingView :View> : View {
 }
 
 // MARK: Prompt Extension
-extension OpenAIView {
+extension AIView {
     
     
     var Prompt_Fragment: some View {
@@ -219,7 +217,7 @@ extension OpenAIView {
 }
 
 // MARK: History Extension
-extension OpenAIView {
+extension AIView {
     
     var HistoryPrompts_Fragment: some View {
         
@@ -239,7 +237,7 @@ extension OpenAIView {
 }
 
 // MARK: Result Extension
-extension OpenAIView {
+extension AIView {
     
     var Result_Fragment: some View {
         HStack {
@@ -281,7 +279,7 @@ extension OpenAIView {
         
     }
     
-    return OpenAIView( service: AIObservableService(),
+    return AIView( service: AIObservableService(),
                        document: PlantUMLObservableDocument(
                             document:.constant(PlantUMLDocument(text: """
                         @startuml
