@@ -8,7 +8,6 @@
 import Foundation
 import OSLog
 import LangGraph
-import AnyLanguageModel
 
 struct AgentExecutorDemoState : AgentState {
     
@@ -28,6 +27,7 @@ struct AgentExecutorDemoState : AgentState {
     
 }
 
+/*
 public func runTranslateDrawingToPlantUMLDemo<T:AgentExecutorDelegate>( session: LanguageModelSession,
                                                                         imageValue: DiagramImageValue,
                                                                         delegate:T ) async throws -> String? {
@@ -98,7 +98,7 @@ public func runTranslateDrawingToPlantUMLDemo<T:AgentExecutorDelegate>( session:
     
     return response.diagramCode
 }
-
+*/
 
 let usecase_description = """
 ```json
@@ -131,7 +131,7 @@ let usecase_description = """
 ```
 """
 
-
+/*
 public func runTranslateDrawingToPlantUMLUseCaseDemo<T:AgentExecutorDelegate>( promptModel: any LanguageModel,
                                                                                imageValue: DiagramImageValue,
                                                                                delegate:T ) async throws -> String? {
@@ -177,4 +177,4 @@ public func runTranslateDrawingToPlantUMLUseCaseDemo<T:AgentExecutorDelegate>( p
     
     return response.diagramCode
 }
-
+*/
