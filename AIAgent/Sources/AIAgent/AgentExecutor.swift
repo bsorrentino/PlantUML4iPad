@@ -7,29 +7,12 @@
 
 import Foundation
 import OSLog
-import AnyLanguageModel
+import FoundationModels
+import FoundationModelsUtilities
 import LangGraph
+import LangGraphFoundationModels
 
-@inline(__always) func _EX( _ msg: String ) -> CompiledGraphError {
-    CompiledGraphError.executionError(msg)
-}
-
-func loadFileFromBundle( fileName: String, withExtension ext: String ) throws -> String {
-    guard let filepath = Bundle.module.path(forResource: fileName, ofType: ext) else {
-        throw _EX("prompt file \(fileName).\(ext) not found!")
-    }
-    
-    return try String(contentsOfFile: filepath, encoding: .utf8)
-}
-
-func loadPromptFromBundle( fileName: String ) throws -> String {
-    guard let filepath = Bundle.module.path(forResource: fileName, ofType: "txt") else {
-        throw _EX("prompt file \(fileName) not found!")
-    }
-    
-    return try String(contentsOfFile: filepath, encoding: .utf8)
-}
-
+fileprivate let _log = Logger(subsystem: "org.bsc.langgraph", category: "agentexecutor")
 
 public enum DiagramImageValue {
     case data( Data )
@@ -56,61 +39,44 @@ struct AgentExecutorState : AgentState {
         data["diagram_code"] as? String
     }
     
-    var diagram: DiagramGuide.Description? {
-        data["diagram"] as? DiagramGuide.Description
+    public var diagram:DiagramDescription? {
+        data["diagram"] as? DiagramDescription
     }
 }
 
 
-fileprivate func removeMarkdownAroundPlantuml( _ content: String )  -> String  {
-    let regex = #/```(plantuml\n)?(?<script>.*)(\n(```)?)/#.dotMatchesNewlines()
+func diagramDescriptionOutputParse( _ content: String ) throws -> DiagramDescription {
     
-    if let match = try? regex.firstMatch(in: content) {
-        
-        return "\(match.script)"
-    }
+    _log.info( "Diagram Description\n\(content)\n")
     
-    return content
-
-}
-
-fileprivate func removeMarkdownAroundJson( _ content: String )  -> String  {
     let regex = #/```(json\n)?({)(?<code>.*)(}\n(```)?)/#.dotMatchesNewlines()
     
-    if let match = try? regex.firstMatch(in: content) {
+    if let match = try regex.firstMatch(in: content) {
         
-        return "\(match.code)"
-    }
-    
-    return content
-
-}
-
-func diagramDescriptionOutputParse( _ content: String ) throws -> DiagramGuide.Description {
-    
-    let safeContent = removeMarkdownAroundJson( content );
-    
-    let decoder = JSONDecoder()
-    if let data = safeContent.data(using: .utf8) {
+        let decoder = JSONDecoder()
         
-        let desc = try decoder.decode(DiagramGuide.Description.self, from: data )
+        let code = "{\(match.code)}"
         
-        // error check
-        if let error = desc.error, !error.isEmpty {
-            throw _EX(error)
+        if let data = code.data(using: .utf8) {
+            
+            return try decoder.decode(DiagramDescription.self, from: data )
         }
-        
-        return desc
+        else {
+            throw _EX( "error converting data!")
+        }
     }
     else {
-        throw _EX( "error converting data to DiagramDescription!")
+        throw _EX( "content doesn't match schema!")
     }
-        
 }
 
 func describeDiagramImage<T:AgentExecutorDelegate>( state: AgentExecutorState,
-                                                    session: LanguageModelSession,
+                                                    withVisionModel model: AIModel,
                                                     delegate:T ) async throws -> PartialAgentState {
+    // check if diagram already processed
+    guard state.diagram == nil else {
+        return [:]
+    }
     
     guard let imageUrlValue = state.diagramImageUrlOrData else {
         throw _EX("diagramImageUrlOrData not initialized!")
@@ -118,120 +84,83 @@ func describeDiagramImage<T:AgentExecutorDelegate>( state: AgentExecutorState,
     
     await delegate.progress("starting analyze\ndiagram 👀")
 
-    let schema = try loadFileFromBundle(fileName: "describe_diagram_schema", withExtension: "json")
-    let promptTemplate = try loadPromptFromBundle(fileName: "describe_diagram_prompt")
-
-    let prompt = promptTemplate.replacingOccurrences(of: "{DESCRIBE_DIAGRAM_SCHEMA}", with: schema)
+    let agent = DiagramDescriptorAgent( model )
     
-    let image = switch( imageUrlValue ) {
-        case .url( let url):
-            if let urlObject = URL(string: url) {
-                Transcript.ImageSegment(id: "Diagram01", source: .url( urlObject ) )
-            }
-            else {
-                throw _EX("invalid url: \(url)")
-
-            }
-        case .data(let data):
-            Transcript.ImageSegment(id: "Diagram01", source: .data(data, mimeType: "image/png"))
-
-        }
-        
-    let response = try await session.respond(
-        to: prompt,
-        image: image
-    )
+    let result = try await agent.generate(image: imageUrlValue)
     
     await delegate.progress( "diagram processed ✅")
-
-    let content = response.content
     
-    // print(content)
-    let diagram = try diagramDescriptionOutputParse( content )
+    switch( result ) {
+    case .diagram(let diagram):
         
-    await delegate.progress( "diagram type\n '\(diagram.type)'")
+        await delegate.progress( "diagram type\n '\(diagram.type)'")
         
-    return [ "diagram": diagram ]
+        return [ "diagram": diagram ]
+        
+    }
+        
 }
 
 
 func translateSequenceDiagramDescriptionToPlantUML<T:AgentExecutorDelegate>( state: AgentExecutorState,
-                                                    session: LanguageModelSession,
-                                                    delegate:T ) async throws -> PartialAgentState {
-    
+                                                                             withModel model: AIModel,
+                                                                             delegate:T ) async throws -> PartialAgentState {
+                             
     guard let diagram = state.diagram else {
         throw _EX("diagram not initialized!")
     }
-    
-    await delegate.progress("translating diagram to\nSequence Diagram")
 
-    var prompt = try loadPromptFromBundle(fileName: "sequence_diagram_prompt")
-    
-//    let description:String = switch(diagram.description) {
-//                case .string(let string):
-//                    string
-//                case .array(let array ):
-//                    array.joined(separator: "\n")
-//                }
-    let description:String = diagram.description.joined(separator: "\n")
-    
-    prompt = prompt
-        .replacingOccurrences(of: "{diagram_title}", with: diagram.title)
-        .replacingOccurrences(of: "{diagram_description}", with: description)
-    
-    
-    let response = try await session.respond( to: prompt, generating: PlantUMLResult.self )
-    
-    let result =  response.content
-    
-    return [ "diagram_code": result.script ]
+    await delegate.progress("""
+     translating diagram to
+     Sequence Diagram
+     """)
+
+    let agent = DiagramTranslatorAgent(model)
+
+    let result = try await agent.generate(diagramDescription: diagram)
+
+    guard case .text(let content) = result else  {
+        throw _EX( "invalid result!" )
+    }
+
+    return [ "diagram_code": content ]
 
 }
 
-func translateDiagramDescriptionToPlantUML<T:AgentExecutorDelegate>( forDiagramType type: String,
-                                                                     state: AgentExecutorState,
-                                                                     session: LanguageModelSession,
+func translateGenericDiagramDescriptionToPlantUML<T:AgentExecutorDelegate>( state: AgentExecutorState,
+                                                                     withModel model: AIModel,
                                                                      delegate:T ) async throws -> PartialAgentState {
+
     guard let diagram = state.diagram else {
         throw _EX("diagram not initialized!")
     }
-    
-    await delegate.progress("translating diagram to\n\(diagram.type.capitalized) Diagram")
-    
-    var prompt = try loadPromptFromBundle(fileName: "\(type)_diagram_prompt")
-    
-    let encoder = JSONEncoder()
-    
-    let data = try encoder.encode(diagram)
-    
-    guard let content = String(data: data, encoding: .utf8) else {
-        throw _EX("diagram encoding error!")
+
+    await delegate.progress("""
+     translating diagram to
+         \(diagram.type) Diagram
+     """)
+
+    let agent = DiagramTranslatorAgent(model)
+
+    let result = try await agent.generate(diagramDescription: diagram)
+
+    guard case .text(let content) = result else  {
+        throw _EX( "invalid result!" )
     }
-    
-    prompt = prompt
-            .replacingOccurrences(of: "{diagram_description}", with: content)
-   
-    let response = try await session.respond( to: prompt, generating: PlantUMLResult.self )
 
-    let result =  response.content
-    
-    return [ "diagram_code": result.script ]
-    
+    return [ "diagram_code": content ]
+
 }
-
 
 func routeDiagramTranslation( state: AgentExecutorState ) async throws -> String {
     
     guard let diagram = state.diagram else {
         throw CompiledGraphError.executionError("diagram is nil!")
     }
-    switch diagram.type {
-    case "sequence":
-        return "sequence"
-    case "usecase":
-        return "usecase"
-    default:
-        return "generic"
+    return switch diagram.type {
+        case .sequence: "sequence"
+        case .usecase: "usecase"
+        case .generic: "generic"
     }
 }
 
@@ -240,37 +169,34 @@ func routeDiagramTranslation( state: AgentExecutorState ) async throws -> String
     /* @objc optional */ func progress(_ message: String) -> Void
 }
 
-public func runTranslateDrawingToPlantUML<T:AgentExecutorDelegate>( visionModel: any LanguageModel,
-                                                                    promptModel: any LanguageModel,
-                                                                    imageValue: DiagramImageValue,
-                                                                    delegate:T ) async throws -> String? {
+public func translateDrawingToPlantUML<T:AgentExecutorDelegate>(
+    imageValue: DiagramImageValue,
+    withVisionModel visionModel: AIModel,
+                                                                 withModel model: AIModel,
+                                                                 delegate:T ) async throws -> String? {
     
     let workflow = StateGraph { AgentExecutorState($0) }
     
-    let visionSession = LanguageModelSession( model: visionModel )
-    let promptSession = LanguageModelSession( model: promptModel )
 
     try workflow.addNode("agent_describer", action: { state in
         try await describeDiagramImage(state: state,
-                                       session: visionSession,
+                                       withVisionModel: visionModel,
                                        delegate: delegate)
     })
     try workflow.addNode("agent_sequence_plantuml", action: { state in
         try await translateSequenceDiagramDescriptionToPlantUML( state: state,
-                                                                 session: promptSession,
-                                                                 delegate:delegate )
+                                                                withModel: model,
+                                                                delegate:delegate )
     })
     try workflow.addNode("agent_usecase_plantuml", action: { state in
-        try await translateDiagramDescriptionToPlantUML( forDiagramType: "usecase",
-                                                         state: state,
-                                                         session: promptSession,
-                                                         delegate:delegate )
+        try await translateGenericDiagramDescriptionToPlantUML( state: state,
+                                                               withModel: model,
+                                                               delegate:delegate )
     })
     try workflow.addNode("agent_generic_plantuml", action: { state in
-         try await translateDiagramDescriptionToPlantUML( forDiagramType: "generic",
-                                                          state: state,
-                                                          session: promptSession,
-                                                          delegate:delegate )
+        try await translateGenericDiagramDescriptionToPlantUML( state: state,
+                                                               withModel: model,
+                                                               delegate:delegate )
     })
     
     try workflow.addEdge(sourceId: "agent_sequence_plantuml", targetId: END)
@@ -300,43 +226,65 @@ public func runTranslateDrawingToPlantUML<T:AgentExecutorDelegate>( visionModel:
 }
 
 
-public func updatePlantUML( languageModel: any LanguageModel,
-                            input: String,
-                            withInstruction instruction: String,
-                            supportStructuredOutput: Bool = true) async throws -> String? {
-    
-    let system_prompt = try loadPromptFromBundle(fileName: "update_diagram_prompt")
-    
-    let session = LanguageModelSession( model: languageModel, instructions: system_prompt )
-    
-    if supportStructuredOutput  {
-        let result = try await session.respond(to: Prompt {
-            "starting from the the current <plantuml> script:"
-            "<plantuml>"
-            input
-            "</plantuml>"
-            "apply the following <instruction>:"
-            "<instruction>"
-            instruction
-            "</instruction>"
-        }, generating: PlantUMLResult.self)
+@MainActor
+public func updateDiagram(withModel model: AIModel,
+                          input: String,
+                          withInstruction instruction: String) async throws -> String? {
+
+    struct UpdateDiagramProfile: LanguageModelSession.DynamicProfile {
         
-        return result.content.script
+        let assistant: Assistant
+        let remoteModel: any LanguageModel
+        let mermaidSyntaxSkillDef:SkillDefinition
+        
+        init( assistant: Assistant, remoteModel: any LanguageModel ) throws {
+            self.assistant = assistant
+            self.remoteModel = remoteModel
+            self.mermaidSyntaxSkillDef = try loadSkillDefinition( resource: "SKILL", bundle: .module, subdirectory: "plantuml-syntax")
+        }
+        
+        var body: some DynamicProfile {
+            
+        Profile {
+            Instructions("""
+                You are a PantUML assistant and expert of its syntax.
+                You must answer only with diagram syntax no markdown allowed.
+                """)
+            ReadSkillReferenceTool()
+            
+            Skills(activations: assistant.activations) {
+              
+                mermaidSyntaxSkillDef.toSkill()
+            }
+            
+        }
+        .model(remoteModel)
+        //.summarizeHistory(entryThreshold: 10, model: status.summarizerModel)
+        //.rollingWindow(entries: 10)
+        //.droppingCompletedToolCalls()
+        
+      }
     }
+
+    let assistant = Assistant()
     
-    let result = try await session.respond(to: Prompt {
-        "starting from the the current <plantuml> script:"
-        "<plantuml>"
-        input
-        "</plantuml>"
-        "apply the following <instruction>:"
-        "<instruction>"
-        instruction
-        "</instruction>"
-        "return raw PlantUML diagram script in the format of PlantUML language"
-    })
+    assistant.activations.activate("plantuml-syntax")
     
-    return removeMarkdownAroundPlantuml(result.content)
+    let languageModel = try model.asLanguageModel()
+    
+    let session = LanguageModelSession(profile: try UpdateDiagramProfile( assistant: assistant, remoteModel: languageModel ))
+    
+    let response = try await session.respond { """
+        Update current diagram accordingly with the requested changes:
+        
+        ## Current diagram:
+        \(input)
+        
+        ## Requested changes:
+        \(instruction)
+        """
+    }
+    return sanitize(response.content)
 
     
 }
