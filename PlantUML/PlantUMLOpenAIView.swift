@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import AnyLanguageModel
 
 struct OpenAIView<DrawingView :View> : View {
     
@@ -53,14 +52,14 @@ struct OpenAIView<DrawingView :View> : View {
                     Label( "Drawing", systemImage: "pencil.circle")
                 }
                 .accessibilityIdentifier("openai_drawing")
-                .disabled( !service.isSettingsValid )
+                .disabled( !service.settings.isValid )
                 
                 
                 Button( action: { tabs = .Prompt } ) {
                     Label( "Prompt", systemImage: "keyboard.onehanded.right")
                 }
                 .accessibilityIdentifier("openai_prompt")
-                .disabled( !service.isSettingsValid )
+                .disabled( !service.settings.isValid )
                 .networkEnabled( networkService )
 
 //                Divider().frame(height: 20 )
@@ -68,14 +67,14 @@ struct OpenAIView<DrawingView :View> : View {
                     Label( "History", systemImage: "clock")
                 }
                 .accessibilityIdentifier("openai_history")
-                .disabled( !service.isSettingsValid )
+                .disabled( !service.settings.isValid )
                 
 //                Divider().frame(height: 20 )
                 Button( action: { tabs = .Result } ) {
                     Label( "Result", systemImage: "doc.plaintext")
                 }
                 .accessibilityIdentifier("openai_result")
-                .disabled( !service.isSettingsValid )
+                .disabled( !service.settings.isValid )
                 
                 Divider()
                     .background( .blue)
@@ -96,7 +95,7 @@ struct OpenAIView<DrawingView :View> : View {
             }
             if case .Result = tabs {
                 Result_Fragment
-                    .disabled( !service.isSettingsValid )
+                    .disabled( !service.settings.isValid )
             }
             if case .PromptHistory = tabs {
                 HistoryPrompts_Fragment
@@ -108,7 +107,7 @@ struct OpenAIView<DrawingView :View> : View {
         }
         .padding( EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 0))
         .onAppear {
-            if( !service.isSettingsValid ) {
+            if( !service.settings.isValid ) {
                 isSettingsPresented.toggle()
 //                tabs = .Settings
             }
@@ -188,7 +187,7 @@ extension OpenAIView {
                         Task {
                             let input = "@startuml\n\(document.text)\n@enduml"
                             
-                            if let queryReult = await service.updatePlantUMLDiagram( input: input, instruction: instruction ) {
+                            if let queryReult = await service.updateDiagram( input: input, instruction: instruction ) {
                                 
                                 service.clipboardQueue.push( document.text )
                                 
