@@ -76,7 +76,7 @@ struct PlantUMLDocumentView: View {
                 
             }
             if isOpenAIVisible /* && interfaceOrientation.value.isPortrait */ {
-                OpenAIView( service: openAIService,
+                AIView( service: openAIService,
                             document: document ) {
                                 NavigationStack {
                                     #if USE_OBSERVABLE
