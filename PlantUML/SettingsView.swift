@@ -25,11 +25,15 @@ struct SettingsView: View {
     
 
     var body: some View {
+        
+        EmptyView()
+        
+        /*
         NavigationStack {
             Form {
                 Section(header: Text("Provider")) {
                     Picker("Provider", selection: $serviceAI.provider) {
-                        ForEach(AIProvider.allCases) { provider in
+                        ForEach(Provider.allCases) { provider in
                             Text(provider.rawValue).tag(provider)
                         }
                     }
@@ -82,14 +86,14 @@ struct SettingsView: View {
             }
             .navigationTitle("AI Settings")
             .navigationBarTitleDisplayMode(.large)
-            
+            */
         }
-    }
     
+    /*
     var OpenAIModels: some View {
         let allModelsByProvider = allModels[$serviceAI.provider.id]
         return Group {
-            Picker("Vision", selection: $serviceAI.openaivisionModel) {
+            Picker("Vision", selection: $serviceAI.visionModel) {
                 ForEach(allModelsByProvider?.vision ?? [], id: \.self) { model in
                     Text(model).tag(model)
                 }
@@ -119,6 +123,7 @@ struct SettingsView: View {
                 .disableAutocorrection(true)
         }
     }
+    */
 }
 
 #if DEBUG
