@@ -27,7 +27,8 @@ let package = Package(
                 .product(name: "LangGraphFoundationModels", package: "LangGraph-FoundationModels")
             ],
             resources: [
-                .process("Resources")
+                .process("Resources"),
+                .copy("plantuml-syntax")
             ]),
         .testTarget(
             name: "AIAgentTests",
