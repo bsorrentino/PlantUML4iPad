@@ -1,6 +1,6 @@
 ---
 name: plantuml-syntax
-description: Write valid PlantUML code. Use when asked to create, fix or edit any PlantUML diagram (sequence, class, activity, state, gantt, mindmap, ...).
+description: Write valid PlantUML code. Use when asked to create, fix or edit any PlantUML diagram (sequence, usecase, component).
 ---
 
 # PlantUML syntax
@@ -16,26 +16,10 @@ description: Write valid PlantUML code. Use when asked to create, fix or edit an
 
 ## Choose the diagram
 
-|Name | Need | Start/End | Reference |
-|---|---|---|---|
-| Sequence | Messages between actors over time | `@startuml` | references/sequence.md |
-| Use Case | Actors and use cases | `@startuml` | references/usecase.md |
-| Class | Classes, interfaces, inheritance | `@startuml` | references/class.md |
-| Object | Instances with values | `@startuml` | references/object.md |
-| Activity | Process / workflow / flowchart | `@startuml` | references/activity.md |
-| Component | Components, interfaces, ports | `@startuml` | references/component.md |
-| Deployment | Servers, nodes, cloud, infrastructure | `@startuml` | references/deployment.md |
-| State | States and transitions | `@startuml` | references/state.md |
-| Signals | Signals / events over time | `@startuml` | references/timing.md |
-| JSON Data | Show JSON data | `@startjson` / `@endjson` | references/json.md |
-| YAML Data | Show YAML data | `@startyaml` / `@endyaml` | references/yaml.md |
-| Network | Network topology | `@startuml` + `nwdiag {}` | references/nwdiag.md |
-| Salt | UI wireframe | `@startsalt` / `@endsalt` | references/salt.md |
-| ArchiMate | Enterprise architecture | `@startuml` | references/archimate.md |
-| Gantt | Project schedule | `@startgantt` / `@endgantt` | references/gantt.md |
-| MindMap | Mind map | `@startmindmap` / `@endmindmap` | references/mindmap.md |
-| WBS | Work breakdown tree | `@startwbs` / `@endwbs` | references/wbs.md |
-| Maths | Math formula | `@startmath` / `@endmath` | references/maths.md |
-| Entity-Relationship | Database / entity-relationship | `@startuml` | references/er.md |
+|Name | Need  | Reference |
+|---|---|---|
+| Sequence | Messages between actors over time  | references/sequence.md |
+| Usecase | Actors and use cases  | references/usecase.md |
+| Component | Components, interfaces, ports  | references/component.md |
 
 Styling, skinparam and shared commands: references/common.md

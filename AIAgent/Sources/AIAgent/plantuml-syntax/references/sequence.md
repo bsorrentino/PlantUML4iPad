@@ -1,73 +1,111 @@
 # Sequence diagram
 
-## Participants (optional; auto-created from messages)
-Keywords: `participant actor boundary control entity database collections queue`
+Wrap in `@startuml` ... `@enduml`. One statement per line. Comments: `' text`.
+
+## Participants (optional; auto-created from messages, shown in order of first use)
+Types: `participant actor boundary control entity database collections queue`
 ```
-actor User #red
-participant "Long Name" as L
+actor User #LightBlue
+participant "Long Name" as L <<Service>>
 database DB
+participant Late order 40
 ```
-Order: `participant B order 20`.
+Syntax: `<type> "Label with spaces" as Alias`. Use quotes for names with spaces/symbols; use the alias in messages.
 
 ## Messages
-- `A -> B: text` solid, `A --> B: text` dotted, `A ->> B` thin head, `A -\ B` half head
-- `A ->x B` lost, `A -> ] : text` to boundary, `[-> A` from boundary
-- Self message: `A -> A: think`
-- Colored arrow: `A -[#red]> B: hi`
-- Autonumber: `autonumber` (put before messages)
+| Syntax | Meaning |
+|---|---|
+| `A -> B: text` | solid arrow (call) |
+| `A --> B: text` | dotted arrow (reply) |
+| `A ->> B` | thin head (async) |
+| `A -\ B` / `A -/ B` | half head |
+| `A ->x B` | lost message |
+| `A ->o B` | circle head |
+| `A <-> B` | bidirectional |
+| `B <- A` / `B <-- A` | reversed (same as A -> B) |
+| `A -[#red]> B` | colored arrow |
+| `A -> A: think` | self message |
+| `[-> A: in` / `A ->]: out` | incoming / outgoing from diagram edge |
+| `?-> A` / `A ->?` | short incoming / outgoing |
 
-## Activation
+Multi-line text: use `\n`. Message label goes after `:`.
+
+## Numbering
+`autonumber` (before messages); `autonumber 10 5` start/step; `autonumber stop`, `autonumber resume`.
+
+## Activation / lifecycle
 ```
 A -> B: call
 activate B
-B --> A: return
+B --> A: ret
 deactivate B
 ```
-Shortcuts: `A -> B++: call` and `B --> A--: ret`. Also `create B`, `destroy B`.
+Shortcuts after target: `A -> B ++: call` (activate), `B --> A --: ret` (deactivate), `A -> B **: new` (create), `A -> B !!: kill` (destroy). Color: `activate B #LightBlue`.
+`create B` before first message to B; `destroy B` ends lifeline. `return text` auto-replies to the last activator.
 
-## Grouping
+## Grouping (close each with `end`, can nest)
 ```
-alt ok
-  A -> B: x
-else error
-  A -> B: y
+alt success
+  A -> B: ok
+else failure
+  A -> B: error
 end
-opt cond ... end
+opt condition ... end
 loop 10 times ... end
 par ... else ... end
-break cond ... end
-group My label ... end
+break condition ... end
+critical ... end
+group My label [secondary label] ... end
 ```
 
-## Notes, dividers, delay
+## Notes
 ```
 note left of A: text
+note right of A: text
 note over A, B: text
-note right: text        ' after a message
-== Section ==
-...
-... 5 minutes later ...
-|||  ' spacing
+note across: text
+note left: text          ' right after a message
+note over A #FFAAAA
+  multi-line
+end note
+hnote over A: hexagon
+rnote over A: rectangle
 ```
-Multi-line note: `note over A` newline text newline `end note`.
 
-## Other
-`title X`, `header`, `footer`, `box "Group" #LightBlue ... end box`, `hide footbox`, `ref over A, B : see other`, `return value` (auto reply).
+## Layout helpers
+- Divider: `== Phase 1 ==`
+- Delay: `...` or `... 5 minutes later ...`
+- Spacing: `|||` or `||45||`
+- Reference: `ref over A, B : see other diagram`
+- Box around participants: `box "Internal" #LightBlue` ... `end box`
+- Title/header/footer: `title X`, `header H`, `footer F`
+- Page split: `newpage`
+- Hide bottom boxes: `hide footbox`
+- Skin: `skinparam sequenceMessageAlign center`, `skinparam maxMessageSize 150`, `skinparam actorStyle awesome`, `skinparam responseMessageBelowArrow true`
+
+## Rules
+- Alias names: no spaces; text labels go after `:`.
+- Every `activate` needs `deactivate`; every `alt/opt/loop/par/group/break/critical/box` needs `end`/`end box`.
+- Use `-->` for returns and `->` for calls.
+- Creole/HTML allowed in text: `**bold**`, `//italic//`, `<color:red>x</color>`.
 
 ## Example
 ```
 @startuml
+title Login
 autonumber
 actor User
-User -> Web: login
-activate Web
-Web -> DB: query
-DB --> Web: rows
+participant Web
+database DB
+User -> Web ++: login(user, pwd)
+Web -> DB ++: query
+DB --> Web --: rows
 alt valid
   Web --> User: welcome
 else invalid
   Web --> User: error
 end
+note right of Web: password hashed
 deactivate Web
 @enduml
 ```

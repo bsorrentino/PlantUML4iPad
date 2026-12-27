@@ -34,7 +34,8 @@ struct DiagramUpdateAgent {
                 
             Profile {
                 Instructions("""
-                    You are a PantUML assistant and expert of its syntax.
+                    The goal is to update a PlantUML diagram accordingly with the user requests:
+                    Evaluate the requested updates identifing the PlantUML diagram type using the skill 'plantuml-syntax'
                     You must answer only with diagram syntax no markdown allowed.
                     """)
                 ReadSkillReferenceTool()
