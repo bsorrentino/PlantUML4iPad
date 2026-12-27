@@ -19,7 +19,6 @@ description: Write valid PlantUML code. Use when asked to create, fix or edit an
 |Name | Need  | Reference |
 |---|---|---|
 | Sequence | Messages between actors over time  | references/sequence.md |
-| Usecase | Actors and use cases  | references/usecase.md |
-| Component | Components, interfaces, ports  | references/component.md |
+| Object | Instances with values| references/object.md |
 
 Styling, skinparam and shared commands: references/common.md

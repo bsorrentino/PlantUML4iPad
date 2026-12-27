@@ -159,7 +159,6 @@ func routeDiagramTranslation( state: AgentExecutorState ) async throws -> String
     }
     return switch diagram.type {
         case .sequence: "sequence"
-        case .usecase: "usecase"
         case .generic: "generic"
     }
 }
@@ -188,11 +187,11 @@ public func translateDrawingToPlantUML<T:AgentExecutorDelegate>(
                                                                 withModel: model,
                                                                 delegate:delegate )
     })
-    try workflow.addNode("agent_usecase_plantuml", action: { state in
-        try await translateGenericDiagramDescriptionToPlantUML( state: state,
-                                                               withModel: model,
-                                                               delegate:delegate )
-    })
+//    try workflow.addNode("agent_usecase_plantuml", action: { state in
+//        try await translateGenericDiagramDescriptionToPlantUML( state: state,
+//                                                               withModel: model,
+//                                                               delegate:delegate )
+//    })
     try workflow.addNode("agent_generic_plantuml", action: { state in
         try await translateGenericDiagramDescriptionToPlantUML( state: state,
                                                                withModel: model,
@@ -200,7 +199,7 @@ public func translateDrawingToPlantUML<T:AgentExecutorDelegate>(
     })
     
     try workflow.addEdge(sourceId: "agent_sequence_plantuml", targetId: END)
-    try workflow.addEdge(sourceId: "agent_usecase_plantuml", targetId: END)
+    //try workflow.addEdge(sourceId: "agent_usecase_plantuml", targetId: END)
     try workflow.addEdge(sourceId: "agent_generic_plantuml", targetId: END)
     
     try workflow.addConditionalEdge(
@@ -208,7 +207,7 @@ public func translateDrawingToPlantUML<T:AgentExecutorDelegate>(
         condition: routeDiagramTranslation,
         edgeMapping: [
             "sequence": "agent_sequence_plantuml",
-            "usecase": "agent_usecase_plantuml",
+            //"usecase": "agent_usecase_plantuml",
             "generic": "agent_generic_plantuml",
         ]
     )

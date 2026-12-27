@@ -33,7 +33,6 @@ struct DiagramTranslatorAgent {
 
         let filename = switch(diagramDescription.type) {
         case .sequence: "sequence_diagram_prompt"
-        case .usecase: "usecase_diagram_prompt"
         case .generic: "generic_diagram_prompt"
         } 
         

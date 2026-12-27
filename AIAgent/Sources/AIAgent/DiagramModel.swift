@@ -55,7 +55,6 @@ enum DiagramNLPDescription : Codable {
 @Generable
 public enum DiagramType : Codable {
     case sequence
-    case usecase
     case generic
 }
 
