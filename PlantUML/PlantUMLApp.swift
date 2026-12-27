@@ -47,12 +47,11 @@ struct PlantUMLApp: App {
     var body: some Scene {
         DocumentGroup(newDocument: PlantUMLDocument()) { file in                
             
+            let fileName = getFileName(file, default: "Untitled" )
             ZStack {
                 PlantUMLDocumentView( document: PlantUMLObservableDocument( document: file.$document,
-                                                                            fileName: getFileName(file, default: "Untitled" )))
-                // [Document based app shows 2 back chevrons on iPad](https://stackoverflow.com/a/74245034/521197)
-                .toolbarRole(.navigationStack)
-                .navigationBarTitleDisplayMode(.inline)
+                                                                            fileName: fileName),
+                                      fileName: fileName )
             }
             .overlay(
                 Text(versionString()),

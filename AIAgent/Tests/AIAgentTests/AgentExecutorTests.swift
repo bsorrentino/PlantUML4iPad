@@ -43,7 +43,7 @@ final class AgentExecutorTests : XCTestCase {
         let output =
 """
 {
-    "type": "process",
+    "type": "usecase",
     "title": "LLM Application Data Flow",
     "participants": [
         { "name": "Event Stream", "shape": "cylinder", "description": "Source of event data" },
@@ -84,7 +84,7 @@ final class AgentExecutorTests : XCTestCase {
         let diagram = try diagramDescriptionOutputParse( output )
         
         XCTAssertNotNil(diagram)
-        XCTAssertEqual("process", diagram.type, "Type are different!")
+        XCTAssertTrue(diagram.type == .usecase, "Type are different!")
         XCTAssertEqual("LLM Application Data Flow", diagram.title, "Title are different!")
         
         let encoder = JSONEncoder()
@@ -103,13 +103,13 @@ final class AgentExecutorTests : XCTestCase {
         
         let output =
 """
-The image contains a hand-drawn flowchart with four distinct shapes connected by arrows. Here\'s the flowchart translated into the provided diagram-as-code syntax in JSON format:\n\n```json\n{\n    \"type\": \"process\",\n    \"title\": \"Flowchart for Selecting a Diagram Type\",\n    \"participants\": [\n        { \"name\": \"DescribeDiagram\", \"shape\": \"rectangle\", \"description\": \"Box labeled DESCRIBE DIAGRAM\" },\n        { \"name\": \"ChooseType\", \"shape\": \"rectangle\", \"description\": \"Box labeled CHOOSE TYPE\" },\n        { \"name\": \"Sequence\", \"shape\": \"rectangle\", \"description\": \"Box labeled SEQUENCE\" },\n        { \"name\": \"Generic\", \"shape\": \"rectangle\", \"description\": \"Box labeled GENERIC\" },\n        { \"name\": \"Stop\", \"shape\": \"ellipse\", \"description\": \"Ellipse labeled STOP\" }\n    ],\n    \"relations\": [\n        { \"source\": \"DescribeDiagram\", \"target\": \"ChooseType\", \"description\": \"Arrow from DESCRIBE DIAGRAM to CHOOSE TYPE\" },\n        { \"source\": \"ChooseType\", \"target\": \"Sequence\", \"description\": \"Arrow from CHOOSE TYPE to SEQUENCE\" },\n        { \"source\": \"ChooseType\", \"target\": \"Generic\", \"description\": \"Arrow from CHOOSE TYPE to GENERIC\" },\n        { \"source\": \"Sequence\", \"target\": \"Stop\", \"description\": \"Arrow from SEQUENCE to STOP\" },\n        { \"source\": \"Generic\", \"target\": \"Stop\", \"description\": \"Arrow from GENERIC to STOP\" }\n    ],\n    \"containers\": [],\n    \"description\": [\n        \"Step 1: Start at the \'DESCRIBE DIAGRAM\' rectangle.\",\n        \"Step 2: Move down to the \'CHOOSE TYPE\' rectangle.\",\n        \"Step 3: From \'CHOOSE TYPE\', two options diverge, leading either left to \'SEQUENCE\' or right to \'GENERIC\'.\",\n        \"Step 4: Both \'SEQUENCE\' and \'GENERIC\' point to the \'STOP\' ellipse.\"\n    ]\n}\n```\n\nPlease, ensure to use the correct terms and formatting when you convert this JSON representation back to diagram-as-code syntax as per the requirements of the tool or language you are using.
+The image contains a hand-drawn flowchart with four distinct shapes connected by arrows. Here\'s the flowchart translated into the provided diagram-as-code syntax in JSON format:\n\n```json\n{\n    \"type\": \"usecase\",\n    \"title\": \"Flowchart for Selecting a Diagram Type\",\n    \"participants\": [\n        { \"name\": \"DescribeDiagram\", \"shape\": \"rectangle\", \"description\": \"Box labeled DESCRIBE DIAGRAM\" },\n        { \"name\": \"ChooseType\", \"shape\": \"rectangle\", \"description\": \"Box labeled CHOOSE TYPE\" },\n        { \"name\": \"Sequence\", \"shape\": \"rectangle\", \"description\": \"Box labeled SEQUENCE\" },\n        { \"name\": \"Generic\", \"shape\": \"rectangle\", \"description\": \"Box labeled GENERIC\" },\n        { \"name\": \"Stop\", \"shape\": \"ellipse\", \"description\": \"Ellipse labeled STOP\" }\n    ],\n    \"relations\": [\n        { \"source\": \"DescribeDiagram\", \"target\": \"ChooseType\", \"description\": \"Arrow from DESCRIBE DIAGRAM to CHOOSE TYPE\" },\n        { \"source\": \"ChooseType\", \"target\": \"Sequence\", \"description\": \"Arrow from CHOOSE TYPE to SEQUENCE\" },\n        { \"source\": \"ChooseType\", \"target\": \"Generic\", \"description\": \"Arrow from CHOOSE TYPE to GENERIC\" },\n        { \"source\": \"Sequence\", \"target\": \"Stop\", \"description\": \"Arrow from SEQUENCE to STOP\" },\n        { \"source\": \"Generic\", \"target\": \"Stop\", \"description\": \"Arrow from GENERIC to STOP\" }\n    ],\n    \"containers\": [],\n    \"description\": [\n        \"Step 1: Start at the \'DESCRIBE DIAGRAM\' rectangle.\",\n        \"Step 2: Move down to the \'CHOOSE TYPE\' rectangle.\",\n        \"Step 3: From \'CHOOSE TYPE\', two options diverge, leading either left to \'SEQUENCE\' or right to \'GENERIC\'.\",\n        \"Step 4: Both \'SEQUENCE\' and \'GENERIC\' point to the \'STOP\' ellipse.\"\n    ]\n}\n```\n\nPlease, ensure to use the correct terms and formatting when you convert this JSON representation back to diagram-as-code syntax as per the requirements of the tool or language you are using.
 """
         
         let diagram = try diagramDescriptionOutputParse( output )
         
         XCTAssertNotNil(diagram)
-        XCTAssertEqual("process", diagram.type, "Type are different!")
+        XCTAssertTrue( diagram.type == .usecase, "Type are different!")
         XCTAssertEqual("Flowchart for Selecting a Diagram Type", diagram.title, "Title are different!")
         
         let encoder = JSONEncoder()

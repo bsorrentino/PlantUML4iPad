@@ -6,9 +6,8 @@
 //
 
 import SwiftUI
-import AnyLanguageModel
 
-struct OpenAIView<DrawingView :View> : View {
+struct AIView<DrawingView :View> : View {
     
     enum Tab {
         case Prompt
@@ -18,11 +17,7 @@ struct OpenAIView<DrawingView :View> : View {
     }
     
     @ObservedObject var service:  AIObservableService
-    #if USE_OBSERVABLE
     var document: PlantUMLObservableDocument
-    #else
-    @ObservedObject var document: PlantUMLObservableDocument
-    #endif
     @EnvironmentObject var networkService: NetworkObservableService
 
     @State var instruction:String = ""
@@ -53,14 +48,14 @@ struct OpenAIView<DrawingView :View> : View {
                     Label( "Drawing", systemImage: "pencil.circle")
                 }
                 .accessibilityIdentifier("openai_drawing")
-                .disabled( !service.isSettingsValid )
+                .disabled( !service.settings.isValid )
                 
                 
                 Button( action: { tabs = .Prompt } ) {
                     Label( "Prompt", systemImage: "keyboard.onehanded.right")
                 }
                 .accessibilityIdentifier("openai_prompt")
-                .disabled( !service.isSettingsValid )
+                .disabled( !service.settings.isValid )
                 .networkEnabled( networkService )
 
 //                Divider().frame(height: 20 )
@@ -68,14 +63,14 @@ struct OpenAIView<DrawingView :View> : View {
                     Label( "History", systemImage: "clock")
                 }
                 .accessibilityIdentifier("openai_history")
-                .disabled( !service.isSettingsValid )
+                .disabled( !service.settings.isValid )
                 
 //                Divider().frame(height: 20 )
                 Button( action: { tabs = .Result } ) {
                     Label( "Result", systemImage: "doc.plaintext")
                 }
                 .accessibilityIdentifier("openai_result")
-                .disabled( !service.isSettingsValid )
+                .disabled( !service.settings.isValid )
                 
                 Divider()
                     .background( .blue)
@@ -96,7 +91,7 @@ struct OpenAIView<DrawingView :View> : View {
             }
             if case .Result = tabs {
                 Result_Fragment
-                    .disabled( !service.isSettingsValid )
+                    .disabled( !service.settings.isValid )
             }
             if case .PromptHistory = tabs {
                 HistoryPrompts_Fragment
@@ -108,7 +103,7 @@ struct OpenAIView<DrawingView :View> : View {
         }
         .padding( EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 0))
         .onAppear {
-            if( !service.isSettingsValid ) {
+            if( !service.settings.isValid ) {
                 isSettingsPresented.toggle()
 //                tabs = .Settings
             }
@@ -116,8 +111,10 @@ struct OpenAIView<DrawingView :View> : View {
         .fullScreenCover(isPresented: $isDrawingPresented ) {
             drawingView()
         }
-        .fullScreenCover(isPresented: $isSettingsPresented ) {
-            SettingsView( serviceAI: service )
+        //.fullScreenCover(isPresented: $isSettingsPresented )
+        .sheet(isPresented: $isSettingsPresented )
+        {
+            AISettingsView(settings: service.settings, save: service.save)
         }
 
     }
@@ -125,7 +122,7 @@ struct OpenAIView<DrawingView :View> : View {
 }
 
 // MARK: Prompt Extension
-extension OpenAIView {
+extension AIView {
     
     
     var Prompt_Fragment: some View {
@@ -188,7 +185,7 @@ extension OpenAIView {
                         Task {
                             let input = "@startuml\n\(document.text)\n@enduml"
                             
-                            if let queryReult = await service.updatePlantUMLDiagram( input: input, instruction: instruction ) {
+                            if let queryReult = await service.updateDiagram( input: input, instruction: instruction ) {
                                 
                                 service.clipboardQueue.push( document.text )
                                 
@@ -220,7 +217,7 @@ extension OpenAIView {
 }
 
 // MARK: History Extension
-extension OpenAIView {
+extension AIView {
     
     var HistoryPrompts_Fragment: some View {
         
@@ -240,7 +237,7 @@ extension OpenAIView {
 }
 
 // MARK: Result Extension
-extension OpenAIView {
+extension AIView {
     
     var Result_Fragment: some View {
         HStack {
@@ -282,7 +279,7 @@ extension OpenAIView {
         
     }
     
-    return OpenAIView( service: AIObservableService(),
+    return AIView( service: AIObservableService(),
                        document: PlantUMLObservableDocument(
                             document:.constant(PlantUMLDocument(text: """
                         @startuml

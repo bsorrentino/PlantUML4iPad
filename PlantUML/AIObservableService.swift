@@ -7,20 +7,8 @@
 
 import SwiftUI
 import AppSecureStorage
-import AnyLanguageModel
 import PlantUMLFramework
 import AIAgent
-
-/// Enum for selecting the AI Provider
-enum AIProvider: String, CaseIterable, Identifiable {
-    case openAI = "OpenAI"
-    case ollama = "Ollama"
-    //case gemini = "Gemini"
-    
-    var id: String { rawValue }
-}
-
-
 
 class AIObservableService : ObservableObject {
     
@@ -31,96 +19,96 @@ class AIObservableService : ObservableObject {
     }
 
     @Published public var status: Status = .Ready
-    @Published public var inputApiKey = ""
-    @Published public var provider: AIProvider = .openAI
-    
-    @AppStorage("aiProvider") var providerSetting:String = "OpenAI"
-    @AppSecureStorage("openaikey") private var openAIKeySetting:String?
-    @AppStorage("openaiModel") var openaiPromptModel:String = "gpt-4o-mini"
-    @AppStorage("visionModel") var openaivisionModel:String = "gpt-4o"
-    
-    
-    @AppStorage("ollamaPromptModel") var ollamaPromptModel:String = ""
-    @AppStorage("ollamaVisionModel") var ollamaVisionModel:String = ""
-    @AppStorage("ollamaURL")var ollamaURL: String = OllamaLanguageModel.defaultBaseURL.absoluteString
+    enum Provider: String {
+        case system, openAI
+    }
 
+    struct Settings {
+        var provider: Provider
+        var url: String
+        var apiKey: String
+        var visionModel: String
+        var thinkingModel: String
+
+        var isValid: Bool {
+            guard provider == .openAI else { return true }
+            guard let endpoint = URLComponents(string: url, encodingInvalidCharacters: false),
+                  ["https", "http"].contains(endpoint.scheme?.lowercased() ?? ""),
+                  endpoint.user == nil, endpoint.password == nil,
+                  endpoint.query == nil, endpoint.fragment == nil,
+                  let host = endpoint.host, !host.isEmpty else { return false }
+            return !visionModel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && !thinkingModel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+
+        func model(named name: String) -> AIModel {
+            switch provider {
+            case .system:
+                return .system
+            case .openAI:
+                let headers = apiKey.isEmpty ? [:] : ["Authorization": "Bearer \(apiKey)"]
+                return .openAIcompliant(url: url, model: name, headers: headers)
+            }
+        }
+    }
+
+    
+    @AppSecureStorage("openaikey") private var openAIKey:String?
+    @AppStorage("aiProvider") var provider:Provider = .system
+    @AppStorage("aiProviderURL") private var providerURL = "https://api.openai.com/v1"
+    @AppStorage("openaiModel") var thinkingModel:String = "gpt-6-astra"
+    @AppStorage("visionModel") var visionModel:String = "gpt-6-sol"
+    @AppStorage("didConfigureAIKey") private var didConfigureKey = false
+
+    @Published public var inputApiKey = ""
+    
+    
     var clipboardQueue  = LILOFixedSizeQueue<String>( maxSize: 10 )
     var promptQueue     = LILOFixedSizeQueue<String>( maxSize: 10 )
     
-    
-    init() {
-        
-        if let provider = UserDefaults.standard.string(forKey: "aiProvider") {
-            self.providerSetting = provider
-        }
-        if let apiKey = readConfigString(forInfoDictionaryKey: "OPENAI_API_KEY"), !apiKey.isEmpty {
-            self.openAIKeySetting = apiKey
-        }
-        
-        self.provider = AIProvider(rawValue: self.providerSetting) ?? .openAI
-        
-        self.inputApiKey = self.openAIKeySetting ?? ""
-        
-        
-     }
-    
-    func commitSettings() {
-        if( self.provider.rawValue != self.providerSetting ) {
-            self.providerSetting = self.provider.rawValue
-        }
-        
-        if( self.inputApiKey != self.openAIKeySetting ) {
-            self.openAIKeySetting = self.inputApiKey
-        }
-
-        if !self.inputApiKey.isEmpty {
-            status = .Ready
-        }
-        
-    }
-    
-    func rollbackSettings() {
-        if( self.provider.rawValue != self.providerSetting ) {
-            self.provider = AIProvider( rawValue: self.providerSetting ) ?? .openAI
-        }
-        
-        if( self.inputApiKey != self.openAIKeySetting ) {
-            self.inputApiKey = self.openAIKeySetting ?? ""
+    var providerSummary: String {
+        switch provider {
+        case .system: return "System Model"
+        case .openAI: return "OpenAI Compatible: (\(providerURL))"
         }
     }
 
-    var isSettingsValid:Bool {
-        guard let openAIKeySetting, !openAIKeySetting.isEmpty else {
-            return false
-        }
-        return true
+    var settings: Settings {
+        let key = openAIKey ?? (didConfigureKey ? nil : readConfigString(forInfoDictionaryKey: "OPENAI_API_KEY"))
+        return Settings(provider: provider, url: providerURL, apiKey: key ?? "",
+                        visionModel: visionModel, thinkingModel: thinkingModel)
     }
+    
+    func save(_ settings: Settings) {
+        guard settings.isValid else { return }
+        provider = settings.provider
+        if provider == .openAI {
+            providerURL = settings.url
+            thinkingModel = settings.thinkingModel.trimmingCharacters(in: .whitespacesAndNewlines)
+            visionModel = settings.visionModel.trimmingCharacters(in: .whitespacesAndNewlines)
+            openAIKey = settings.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+            didConfigureKey = true
+        }
+        if case .Error = status { status = .Ready }
+    }
+
 
     @MainActor
-    func updatePlantUMLDiagram( input: String, instruction: String ) async -> String? {
+    func updateDiagram( input: String, instruction: String ) async -> String? {
         
-        guard let openAIKeySetting, case .Ready = status else {
-            return nil
-        }
+        let configuration = settings
+        let model = configuration.model(named: configuration.thinkingModel)
         
-        //print( "promptModel: \(promptModel)")
         self.status = .Processing
-        
+
         do {
-            let promptLanguageModel: any LanguageModel = switch( provider ) {
-                case .ollama:
-                    OllamaLanguageModel(baseURL: URL(string: ollamaURL)!, model: ollamaPromptModel)
-                default:
-                    OpenAILanguageModel(apiKey: openAIKeySetting, model: openaiPromptModel)
-                }
-            
-            if let content = try await updatePlantUML( languageModel: promptLanguageModel,
-                                                       input: input,
-                                                       withInstruction: instruction,
-                                                       supportStructuredOutput: provider == .openAI)
-            {
-                status = .Ready
+            if let content = try await AIAgent.updateDiagram(
+                                                      withModel: model,
+                                                      input: input,
+                                                      withInstruction: instruction) {
                 
+                status = .Ready
+
                 return content
                     .split( whereSeparator: \.isNewline )
                     .filter { $0 != "@startuml" && $0 != "@enduml" }
@@ -149,7 +137,7 @@ extension AIObservableService {
     @MainActor
     func processImageWithAgents<T:AgentExecutorDelegate>( imageData: Data, delegate:T ) async -> String? {
         
-        guard let openAIKeySetting, case .Ready = status else {
+        guard case .Ready = status else {
             delegate.progress("WARNING: OpenAI API not initialized")
             return nil
         }
@@ -157,25 +145,33 @@ extension AIObservableService {
         status = .Processing
         
         do {
-            print( "promptModel: \(openaiPromptModel) - visionModel: \(openaivisionModel)")
+            let configuration = settings
+            let visionModel = configuration.model(named: configuration.visionModel)
+            let model = configuration.model(named: configuration.thinkingModel)
 
-            let promptLanguageModel = OpenAILanguageModel(apiKey: openAIKeySetting, model: openaiPromptModel)
-            let visionLanguageModel = OpenAILanguageModel(apiKey: openAIKeySetting, model: openaivisionModel)
-
-            async let runTranslation = if DEMO_MODE  {
-                try runTranslateDrawingToPlantUMLUseCaseDemo( promptModel: promptLanguageModel,
+            /*
+            async let translateDrawing = if DEMO_MODE  {
+                try translateDrawingToPlantUMLUseCaseDemo( promptModel: promptLanguageModel,
                                                               imageValue: DiagramImageValue.data(imageData),
                                                               delegate:delegate)
             }
             else {
                 
-                try runTranslateDrawingToPlantUML( visionModel: visionLanguageModel,
-                                                   promptModel: promptLanguageModel,
-                                                   imageValue: DiagramImageValue.data(imageData),
-                                                   delegate:delegate);
+                try translateDrawingToPlantUML(
+                    imageValue: DiagramImageValue.data(imageData),
+                    withVisionModel: visionModel,
+                    withModel: model,
+                    delegate:delegate)
             }
+            */
             
-            if let content = try await runTranslation {
+            async let translateDrawing = try translateDrawingToPlantUML(
+                imageValue: DiagramImageValue.data(imageData),
+                withVisionModel: visionModel,
+                withModel: model,
+                delegate:delegate)
+            
+            if let content = try await translateDrawing {
                 
                 status = .Ready
                 

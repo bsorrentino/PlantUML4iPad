@@ -1,10 +1,1 @@
 Describe the diagram in the image step by step so we can translate it into diagram-as-code syntax.
-
-Result must be a valid JSON object that must adhere to the following <JSON SCHEMA>:
-
-<JSON-SCHEMA>
-{DESCRIBE_DIAGRAM_SCHEMA}
-</JSON-SCHEMA>
-
-Must not include the <JSON schema> in the response
-

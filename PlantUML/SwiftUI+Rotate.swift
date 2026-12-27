@@ -16,7 +16,11 @@ struct  InterfaceOrientationHolder {
         
         let scenes = UIApplication.shared.connectedScenes
         if let windowScene = scenes.first as? UIWindowScene {
-            return windowScene.interfaceOrientation
+            if #available(iOS 26.0, *) {
+                return windowScene.effectiveGeometry.interfaceOrientation
+            } else {
+                return windowScene.interfaceOrientation
+            }
         }
         else  {
             return .unknown
