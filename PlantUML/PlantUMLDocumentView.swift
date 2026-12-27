@@ -40,6 +40,8 @@ struct PlantUMLDocumentView: View {
     @State var isOpenAIVisible  = false
     
     @State var keyboardTab: String  = "general"
+    /// current document file name; changes when the file is renamed
+    var fileName: String? = nil
     @State private var showLine:Bool = true
     @State private var saving = false
     
@@ -103,6 +105,11 @@ struct PlantUMLDocumentView: View {
                     }
                 }
                 
+            }
+        }
+        .onChange( of: fileName ) { _, newName in
+            if let newName {
+                document.fileName = newName
             }
         }
         .onChange( of: document.text ) { _,_ in
