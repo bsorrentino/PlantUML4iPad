@@ -1,8 +1,22 @@
-Translate the diagram description into plantUML syntax.
-Also put the diagram description in the legend in the form:
-legend
-<description with a bullet point for each steps>
-end legend
+Convert the JSON in `<diagram_description>` into a valid PlantUML sequence diagram script. Output ONLY the PlantUML syntax block.
 
-diagram description with title {diagram_title}:
+Rules:
+* Start with:
+  ```
+  title: <title>
+  ```
+* For each element in `participants`, declare a participant using an identifier with spaces replaced by `_` and keep the original label as an alias:
+`participant "<alias>" as <idp>` (e.g., `participant "Booking system" as Booking_system`).
+From now you MUST use `<idp>` instead of `<id>`
+* For each item in `relations`, write a message line in order using `source` -> `target` mapped to equivalent participant `<idp>`:
+- Use `->>` for requests/actions and `-->>` for responses/results (such as "Available rooms", "Payment authorized", "Booking confirmed").
+- Format: `<source> <arrow> <target>: <description>`
+* Put the diagram description in a legend at end of diagram in the form:
+  ```
+  legend
+  <description with a bullet point for each steps>
+  end legend
+
+<diagram_description>
 {diagram_description}
+</diagram_description>

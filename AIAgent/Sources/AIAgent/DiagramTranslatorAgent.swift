@@ -63,7 +63,7 @@ struct DiagramTranslatorAgent {
                 
             Profile {
                 Instructions("""
-                You are a Mermaid assistant and expert of its syntax.
+                You are a PlantUML assistant and expert of its syntax.
                 You must answer only with diagram syntax no markdown allowed.
                 """)
                 
