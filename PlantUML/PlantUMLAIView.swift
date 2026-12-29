@@ -13,7 +13,7 @@ struct AIView<DrawingView :View> : View {
         case Prompt
         case Result
         case PromptHistory
-//        case Settings
+        case Settings
     }
     
     @ObservedObject var service:  AIObservableService
@@ -76,11 +76,9 @@ struct AIView<DrawingView :View> : View {
                     .background( .blue)
                     .frame(height: 20 )
                 Button( action: {
-                    isSettingsPresented.toggle()
-                    //tabs = .Settings
+                    tabs = .Settings
                 } ) {
                     Label( "Settings", systemImage: "gearshape")
-                        //.labelStyle(.iconOnly)
                 }
                 .accessibilityIdentifier("openai_settings")
             }
@@ -96,16 +94,14 @@ struct AIView<DrawingView :View> : View {
             if case .PromptHistory = tabs {
                 HistoryPrompts_Fragment
             }
-//            if case .Settings = tabs {
-//                Settings_Fragment
-//                
-//            }
+            if case .Settings = tabs {
+                Settings_Fragment
+            }
         }
         .padding( EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 0))
         .onAppear {
             if( !service.settings.isValid ) {
-                isSettingsPresented.toggle()
-//                tabs = .Settings
+                tabs = .Settings
             }
         }
         .fullScreenCover(isPresented: $isDrawingPresented ) {
@@ -255,6 +251,36 @@ extension AIView {
     
 }
 
+extension AIView {
+    /// Presents the current provider in a grouped card over the parent's background.
+    /// The button opens the settings sheet; its decorative symbol is hidden from VoiceOver.
+    var Settings_Fragment: some View {
+        List {
+            // Keep the heading and provider together on an adaptive, subdued surface.
+            Group {
+                HStack {
+                    Image(systemName: "sparkles")
+                    Text("Select AI Provider")
+                        .font(.headline)
+                        .accessibilityHidden(true)
+                }
+                Button {
+                    isSettingsPresented = true
+                } label: {
+                        Text(service.providerSummary)
+                            .multilineTextAlignment(.leading)
+                }
+                .accessibilityIdentifier("ai_provider_summary")
+                .accessibilityHint("Opens AI Settings")
+            }
+            .listRowBackground(Rectangle().fill(.quaternary))
+        }
+        .listStyle(.insetGrouped)
+        // Reveal the parent around the card instead of the default list canvas.
+        .scrollContentBackground(.hidden)
+        .background(.clear)
+    }
+}
 
 #Preview {
     struct FullScreenModalView: View {
