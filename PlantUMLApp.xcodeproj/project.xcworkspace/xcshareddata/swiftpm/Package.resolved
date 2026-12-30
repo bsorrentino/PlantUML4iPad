@@ -1,39 +1,39 @@
 {
   "pins" : [
     {
+      "identity" : "foundation-models-utilities",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/foundation-models-utilities",
+      "state" : {
+        "revision" : "6c5a04c917b244f5b312d50cff305a8d3316d818",
+        "version" : "1.1.0"
+      }
+    },
+    {
+      "identity" : "langgraph-foundationmodels",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/bsorrentino/LangGraph-FoundationModels.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "e8b63b5926efe10686bdc49ee28be6077777350b"
+      }
+    },
+    {
       "identity" : "langgraph-swift",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/bsorrentino/LangGraph-Swift.git",
       "state" : {
         "branch" : "main",
-        "revision" : "18cbf4542ac90f73952d8a9c9398d6b3b5de3f25"
+        "revision" : "d91c62aaa25e818f2667482c6edbe635a375ec45"
       }
     },
     {
-      "identity" : "openai",
+      "identity" : "swiftui-drawonimage",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/MacPaw/OpenAI.git",
+      "location" : "https://github.com/bsorrentino/SwiftUI-DrawOnImage.git",
       "state" : {
-        "revision" : "9261cd39d55a718bcc360fbc29515a331cad5dbb",
-        "version" : "0.4.3"
-      }
-    },
-    {
-      "identity" : "swift-http-types",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-http-types",
-      "state" : {
-        "revision" : "a0a57e949a8903563aba4615869310c0ebf14c03",
-        "version" : "1.4.0"
-      }
-    },
-    {
-      "identity" : "swift-openapi-runtime",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-openapi-runtime",
-      "state" : {
-        "revision" : "8f33cc5dfe81169fb167da73584b9c72c3e8bc23",
-        "version" : "1.8.2"
+        "branch" : "main",
+        "revision" : "f262a137c3486e8f8b1000890dda44da891a501f"
       }
     },
     {

@@ -11,26 +11,39 @@ import AIAgent
 import PhotosUI
 import UniformTypeIdentifiers
 import UIKit
+import DrawOnImage
 
 #Preview( "PlantUMLDrawingView") {
     
+    let doc = PlantUMLObservableDocument(document:.constant(PlantUMLDocument()), fileName:"Untitled")
+    
     NavigationStack {
+#if USE_OBSERVABLE
         PlantUMLDrawingView(
-            
-            service: OpenAIObservableService(),
-            document: PlantUMLObservableDocument(document:.constant(PlantUMLDocument()), fileName:"Untitled")
+            service: AIObservableService(),
+            document: .constant(doc)
         ).environmentObject(NetworkObservableService())
-        
+#else
+        PlantUMLDrawingView(
+            service: OpenAIObservableService(),
+            document: doc
+        ).environmentObject(NetworkObservableService())
+#endif
+
     }
 }
 
 struct PlantUMLDrawingView: View {
     @Environment( \.colorScheme) var colorScheme
     @Environment(\.dismiss) var dismiss
-    @ObservedObject var service:OpenAIObservableService
+    @ObservedObject var service:AIObservableService
+    #if USE_OBSERVABLE
+    @Binding var document: PlantUMLObservableDocument
+    #else
     @ObservedObject var document: PlantUMLObservableDocument
+    #endif
     @EnvironmentObject var networkService: NetworkObservableService
-    @State var isScrollEnabled = true
+    @State var isScrollEnabled = false
     @State var isUseDrawingTool = false
     @State var processing = false
     @State var processingLabel: String = "👀 Processing ..."
@@ -54,9 +67,10 @@ struct PlantUMLDrawingView: View {
                         isScrollEnabled: isScrollEnabled,
                         requestImage: requestImage,
                         resultImage: $resultImage)
-            .onChange(of: requestImage) { newValue in
+            .onChange(of: requestImage, initial: false) { oldValue, newValue in
                 if newValue {
                     processImage()
+                    requestImage = false
                 }
             }
             .font(.system(size: 35))
@@ -64,8 +78,7 @@ struct PlantUMLDrawingView: View {
             .foregroundColor(Color.purple)
             .navigationBarTitle( "\(document.fileName)   -   📝 Draw Diagram", displayMode: .inline )
             .navigationBarItems(trailing:
-                                    HStack(spacing: 10) {
-#if __BACKGROUND_IMAGE_SUPPORT__
+                HStack(spacing: 10) {
                 // Import menu
                 Menu {
                     Button(action: { showPhotoPicker = true }) {
@@ -92,7 +105,6 @@ struct PlantUMLDrawingView: View {
                 .accessibilityIdentifier("drawing_import")
                 
                 Divider()
-#endif // __BACKGROUND_IMAGE_SUPPORT__
                 
                 Button(action: {
                     isScrollEnabled.toggle()
@@ -133,7 +145,7 @@ struct PlantUMLDrawingView: View {
         .onDisappear( perform: updateDiagram )
         // Photos picker (Photo Library)
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoPickerItem, matching: .images)
-        .onChange(of: photoPickerItem) { newItem in
+        .onChange(of: photoPickerItem ) { oldItem, newItem in
             guard let item = newItem else { return }
             Task {
                 if let data = try? await item.loadTransferable(type: Data.self),
@@ -215,7 +227,7 @@ extension PlantUMLDrawingView : AgentExecutorDelegate {
         // getting image from Canvas
         
         let backgroundColor:UIColor = (colorScheme == .dark ) ? .black : .white
-        let image = resultImage.withBackground(color: backgroundColor)
+        let image = resultImage.withBackgroundColor(backgroundColor)
         
         if let imageData = image.pngData() {
             

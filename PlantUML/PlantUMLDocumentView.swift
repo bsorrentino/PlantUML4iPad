@@ -30,12 +30,18 @@ struct PlantUMLDocumentView: View {
     @AppStorage("darkTheme") var darkTheme:String = AceEditorWebView.Theme.monokai.rawValue
     @AppStorage("fontSize") var fontSize:Int = 15
     
+    #if USE_OBSERVABLE
+    @State var document: PlantUMLObservableDocument
+    #else
     @StateObject var document: PlantUMLObservableDocument
-    @StateObject var openAIService = OpenAIObservableService()
+    #endif
+    @StateObject var openAIService = AIObservableService()
     @StateObject var networkService = NetworkObservableService()
     @State var isOpenAIVisible  = false
     
     @State var keyboardTab: String  = "general"
+    /// current document file name; changes when the file is renamed
+    var fileName: String? = nil
     @State private var showLine:Bool = true
     @State private var saving = false
     
@@ -72,17 +78,26 @@ struct PlantUMLDocumentView: View {
                 
             }
             if isOpenAIVisible /* && interfaceOrientation.value.isPortrait */ {
-                OpenAIView( service: openAIService,
+                AIView( service: openAIService,
                             document: document ) {
                                 NavigationStack {
-                                    PlantUMLDrawingView( service: openAIService,
+                                    #if USE_OBSERVABLE
+                                    PlantUMLDrawingView(
+                                             service: openAIService,
+                                             document: $document )
+                                    .environmentObject(networkService)
+                                    #else
+                                    PlantUMLDrawingView(
+                                             service: openAIService,
                                              document: document )
                                     .environmentObject(networkService)
+                                    #endif
+                                    
                                 }
                             }
                 .environmentObject(networkService)
                 .frame( height: 200 )
-                .onChange(of: openAIService.status ) { newStatus in
+                .onChange(of: openAIService.status ) { oldStatus, newStatus in
                     if( .Ready == newStatus ) {
                         // Force rendering editor view
                         // print( "FORCE RENDERING OF EDITOR VIEW")
@@ -92,7 +107,12 @@ struct PlantUMLDocumentView: View {
                 
             }
         }
-        .onChange( of: document.text ) { _ in
+        .onChange( of: fileName ) { _, newName in
+            if let newName {
+                document.fileName = newName
+            }
+        }
+        .onChange( of: document.text ) { _,_ in
             saving = true
             document.updateRequest.send()
         }

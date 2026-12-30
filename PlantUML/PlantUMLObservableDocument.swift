@@ -11,7 +11,7 @@ import PlantUMLFramework
 import Combine
 import SwiftUI
 import PencilKit
-
+import DrawOnImage
 
 class DebounceRequest {
 
@@ -34,12 +34,14 @@ class DebounceRequest {
 
 let NEW_FILE_TITLE = "title Untitled"
 
-class PlantUMLObservableDocument : ObservableObject {
+class PlantUMLObservableDocument : DrawableObservableDocument {
     
     @Binding var object: PlantUMLDocument
+    #if USE_OBSERVABLE
+    var text: String
+    #else
     @Published var text: String
-    @Published var drawing: PKDrawing
-    @Published var drawingBackgroundImage: UIImage?
+    #endif
 
     var fileName:String
 
@@ -54,11 +56,16 @@ class PlantUMLObservableDocument : ObservableObject {
         
         do {
             if let drawingData = document.wrappedValue.drawing  {
-                self.drawing = try PKDrawing( data: drawingData )
+                super.init(drawing: try PKDrawing( data: drawingData ))
             }
             else {
-                self.drawing = PKDrawing()
+                super.init( drawing: PKDrawing() )
             }
+            
+            if let backgroundImage = document.wrappedValue.backgroundImage {
+                super.drawingBackgroundImage = backgroundImage
+            }
+
         }
         catch {
             fatalError( "failed to load drawing")
@@ -80,6 +87,7 @@ class PlantUMLObservableDocument : ObservableObject {
     
     func reset() {
         self.text = self.object.text
+        self.drawingBackgroundImage = self.object.backgroundImage
         
         do {
             if let drawingData = self.object.drawing {
@@ -98,6 +106,7 @@ class PlantUMLObservableDocument : ObservableObject {
         print( "save document")
         self.object.text = self.text
         self.object.drawing = self.drawing.dataRepresentation()
+        self.object.backgroundImage = self.drawingBackgroundImage
     }
 
     
