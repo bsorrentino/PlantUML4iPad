@@ -7,14 +7,14 @@
 <!-- "{{.}}" is a release tag -->
 {{!/ifReleaseTag}}
 
-## [{{name}}](https://github.com/bsorrentino/PlantUML4iPad/releases/tag/{{name}}) ({{tagDate .}})
+## [{{name}}](https://github.com/bsorrentino/langgraph4j/releases/tag/{{name}}) ({{tagDate .}})
 
 {{#ifContainsType commits type='feat'}}
 ### Features
 
     {{#commits}}
       {{#ifCommitType . type='feat'}}
- * {{#eachCommitScope .}} **{{.}}** {{/eachCommitScope}} {{{commitDescription .}}} ([{{hash}}](https://github.com/bsorrentino/PlantUML4iPad/commit/{{hashFull}}))
+ * {{#eachCommitScope .}} **{{.}}** {{/eachCommitScope}} {{{commitDescription .}}} ([{{hash}}](https://github.com/bsorrentino/langgraph4j/commit/{{hashFull}}))
    {{#messageBodyItems}} 
      > {{.}}
    {{/messageBodyItems}}
@@ -28,21 +28,7 @@
 
     {{#commits}}
       {{#ifCommitType . type='fix'}}
- - {{#eachCommitScope .}} **{{.}}** {{/eachCommitScope}} {{{commitDescription .}}} ([{{hash}}](https://github.com/bsorrentino/PlantUML4iPad/commit/{{hashFull}}))
-   {{#messageBodyItems}}
-     > {{.}}
-   {{/messageBodyItems}}
-
-      {{/ifCommitType}}
-    {{/commits}}
-{{/ifContainsType}}
-
-{{#ifContainsType commits type='docs'}}
-### Documentation
-
-    {{#commits}}
-      {{#ifCommitType . type='docs'}}
- - {{#eachCommitScope .}} **{{.}}** {{/eachCommitScope}} {{{commitDescription .}}} ([{{hash}}](https://github.com/bsorrentino/PlantUML4iPad/commit/{{hashFull}}))
+ - {{#eachCommitScope .}} **{{.}}** {{/eachCommitScope}} {{{commitDescription .}}} ([{{hash}}](https://github.com/bsorrentino/langgraph4j/commit/{{hashFull}}))
    {{#messageBodyItems}}
      > {{.}}
    {{/messageBodyItems}}
@@ -56,20 +42,7 @@
 
     {{#commits}}
       {{#ifCommitType . type='refactor'}}
- - {{#eachCommitScope .}} **{{.}}** {{/eachCommitScope}} {{{commitDescription .}}} ([{{hash}}](https://github.com/bsorrentino/PlantUML4iPad/commit/{{hashFull}}))
-   {{#messageBodyItems}} > {{.}}
-   {{/messageBodyItems}}
-
-      {{/ifCommitType}}
-    {{/commits}}
-{{/ifContainsType}}
-
-{{#ifContainsType commits type='build'}}
-### ALM 
-
-    {{#commits}}
-      {{#ifCommitType . type='build'}}
- - {{#eachCommitScope .}} **{{.}}** {{/eachCommitScope}} {{{commitDescription .}}} ([{{hash}}](https://github.com/bsorrentino/PlantUML4iPad/commit/{{hashFull}}))
+ - {{#eachCommitScope .}} **{{.}}** {{/eachCommitScope}} {{{commitDescription .}}} ([{{hash}}](https://github.com/bsorrentino/langgraph4j/commit/{{hashFull}}))
    {{#messageBodyItems}} > {{.}}
    {{/messageBodyItems}}
 
@@ -82,7 +55,34 @@
 
     {{#commits}}
       {{#ifCommitType . type='test'}}
- - {{#eachCommitScope .}} **{{.}}** {{/eachCommitScope}} {{{commitDescription .}}} ([{{hash}}](https://github.com/bsorrentino/PlantUML4iPad/commit/{{hashFull}}))
+ - {{#eachCommitScope .}} **{{.}}** {{/eachCommitScope}} {{{commitDescription .}}} ([{{hash}}](https://github.com/bsorrentino/langgraph4j/commit/{{hashFull}}))
+   {{#messageBodyItems}} > {{.}}
+   {{/messageBodyItems}}
+
+      {{/ifCommitType}}
+    {{/commits}}
+{{/ifContainsType}}
+
+{{#ifContainsType commits type='docs'}}
+### Documentation
+
+    {{#commits}}
+      {{#ifCommitType . type='docs'}}
+ - {{#eachCommitScope .}} **{{.}}** {{/eachCommitScope}} {{{commitDescription .}}} ([{{hash}}](https://github.com/bsorrentino/langgraph4j/commit/{{hashFull}}))
+   {{#messageBodyItems}}
+     > {{.}}
+   {{/messageBodyItems}}
+
+      {{/ifCommitType}}
+    {{/commits}}
+{{/ifContainsType}}
+
+{{#ifContainsType commits type='build'}}
+### ALM 
+
+    {{#commits}}
+      {{#ifCommitType . type='build'}}
+ - {{#eachCommitScope .}} **{{.}}** {{/eachCommitScope}} {{{commitDescription .}}} ([{{hash}}](https://github.com/bsorrentino/langgraph4j/commit/{{hashFull}}))
    {{#messageBodyItems}} > {{.}}
    {{/messageBodyItems}}
 
@@ -95,7 +95,7 @@
 
     {{#commits}}
       {{#ifCommitType . type='ci'}}
- - {{#eachCommitScope .}} **{{.}}** {{/eachCommitScope}} {{{commitDescription .}}} ([{{hash}}](https://github.com/bsorrentino/PlantUML4iPad/commit/{{hashFull}}))
+ - {{#eachCommitScope .}} **{{.}}** {{/eachCommitScope}} {{{commitDescription .}}} ([{{hash}}](https://github.com/bsorrentino/langgraph4j/commit/{{hashFull}}))
    {{#messageBodyItems}} > {{.}}
    {{/messageBodyItems}}
 
