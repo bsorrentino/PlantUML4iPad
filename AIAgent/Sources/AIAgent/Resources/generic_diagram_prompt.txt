@@ -6,10 +6,10 @@ Rules:
   title: <title>
   ```
 * For each element in `participants`, declare a participant using an identifier with spaces replaced by `_` and keep the original label as an alias:
-`object "<alias>" as <idp>` (e.g., `object "My Second Object" as o2`).
+`rectangle "<alias>" as <idp>` (e.g., `rectangle "My Element" as r1`).
 From now you MUST use `<idp>` instead of `<id>`
 * For each item in `relations`, write a message line in order using `source` --> `target` mapped to equivalent participant `<idp>`:
-  - Format: `<source> <arrow> <target>: <description>`
+  - Format: `<source> <arrow> <target>` if there is a not empty description add postfix `: <description>`
 * Put the diagram description in a legend at end of diagram in the form:
   ```
   legend

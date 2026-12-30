@@ -19,6 +19,6 @@ description: Write valid PlantUML code. Use when asked to create, fix or edit an
 |Name | Need  | Reference |
 |---|---|---|
 | Sequence | Messages between actors over time  | references/sequence.md |
-| Object | Instances with values| references/object.md |
+| Generic | Relations between actors and elements | references/generic.md |
 
 Styling, skinparam and shared commands: references/common.md
